@@ -49,15 +49,12 @@ std::map<std::string, std::string> buildMap (std::ifstream& map_file)
             // 没有替换文本时，规则无效，报告对应的待替换词。
             throw std::runtime_error("no rules for " + key);
     }
-
-    // 返回读取完成的规则表。
     return trans_map;
 }
 
 const std::string& transform (const std::string& word, 
     const std::map<std::string, std::string>& trans_map)
 {
-    // 在规则表中查找当前单词。
     auto map_it = trans_map.find(word);
 
     // 找不到规则时返回原单词；找到时返回对应的替换文本。
@@ -67,11 +64,9 @@ const std::string& transform (const std::string& word,
 
 void word_transform (std::ifstream& map_file, std::ifstream& input)
 {
-    // 先从规则文件建立替换表，后续每个单词都用这张表进行查询。
     auto trans_map = buildMap(map_file);
     std::string text;
 
-    // 一次读取输入文件的一整行；循环直到文件结束或读取失败。
     while (getline(input, text))
     {
         // 用字符串流把当前行按空白字符拆分成一个个单词。
@@ -88,11 +83,8 @@ void word_transform (std::ifstream& map_file, std::ifstream& input)
             else
                 std::cout << " ";
 
-            // 根据规则表转换当前单词并输出。
             std::cout << transform(word, trans_map);
         }
-
-        // 当前输入行处理完毕，输出换行。
         std::cout << '\n';
     }
 }
