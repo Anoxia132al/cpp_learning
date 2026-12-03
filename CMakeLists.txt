@@ -47,9 +47,22 @@ function(add_stl_exercise name)
     add_lesson_target(stl_${name} src/stl/${name}.cpp)
 endfunction()
 
+# stl 下的独立项目目录: 可以包含多个源文件, 头文件与源文件同目录
+function(add_stl_project name)
+    add_lesson_target(stl_${name} ${ARGN})
+    target_include_directories(stl_${name} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/stl/${name}
+    )
+endfunction()
+
 # memory 章节: 一个练习就是一个带 main() 的 .cpp, 对应一个独立可执行文件
 function(add_memory_exercise name)
     add_lesson_target(memory_${name} src/memory/${name}.cpp)
+endfunction()
+
+# copy_control 章节: 一个练习就是一个带 main() 的 .cpp, 对应一个独立可执行文件
+function(add_copy_control_exercise name)
+    add_lesson_target(copy_control_${name} src/copy_control/${name}.cpp)
 endfunction()
 
 # ---------------- 可执行目标 ----------------
@@ -77,5 +90,18 @@ add_stl_exercise(seq_container)
 add_stl_exercise(generic_algorithm)
 add_stl_exercise(associative-container)
 
+# stl/FT: 独立项目目录, 新增源文件时加到下面的列表里
+add_stl_project(FT
+    src/stl/FT/Main.cpp
+    src/stl/FT/class_TextQuery.h
+    src/stl/FT/class_TextQuery.cpp
+    src/stl/FT/class_QueryResult.h
+)
+
 # memory: 新增练习时, 新建 src/memory/<name>.cpp 后在这里加一行
 add_memory_exercise(shared_ptr_basics)
+
+# copy_control: 新增练习时, 新建 src/copy_control/<name>.cpp 后在这里加一行
+add_copy_control_exercise(has_ptr)
+add_copy_control_exercise(Folder_Message)
+add_copy_control_exercise(class_StrVec)
