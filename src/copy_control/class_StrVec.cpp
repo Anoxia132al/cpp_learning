@@ -15,11 +15,12 @@ public:
     StrVec(const StrVec&);
     StrVec(std::initializer_list<string>);
     StrVec& operator= (const StrVec&);
+    StrVec operator+ (const StrVec&) const;
     ~StrVec();
 
     void push_back(const string&);
-    size_t size() const { return first_free - elements; }
-    size_t capacity() const { return cap - elements; }
+    size_t size() const { return elements ? first_free - elements : 0; }
+    size_t capacity() const { return elements ? cap - elements : 0; }
 
     string* begin() const { return elements; }
     string* end() const { return first_free; }
@@ -64,18 +65,74 @@ StrVec& StrVec::operator= (const StrVec& rhs)
     first_free = cap = data.second;
     return *this;
 }
+std::ostream& operator<<(std::ostream& os, const StrVec& v)
+{
+    os << '[';
+    // for (auto it = v.begin(); it != v.end(); ++it)
+    // {
+    //     if (it != v.begin())
+    //         os << ", ";
+    //     os << *it;
+    // }
+    for (auto it = v.begin(); it != v.end(); ++it)
+        os << *it << (it + 1 != v.end() ? ", " : "");
+    return os << ']';
+}
+
+std::istream& operator>>(std::istream& is, StrVec& v)
+{
+    string s;
+    while (is >> s)
+    {
+        if (s == ":q")
+            break;
+        v.push_back(s);
+    }
+    return is;
+}
+
+StrVec StrVec::operator+(const StrVec& to_add) const
+{
+    //  result(*this)
+    StrVec result(*this);
+    for (const auto& s : to_add)
+        result.push_back(s);
+    return result;
+}
 
 void StrVec::push_back(const string& s)
 {
-    chk_n_alloc();
-    alloc.construct(first_free++, s);
+    if (size() == capacity())
+    {
+        // s 可能引用本容器中的元素；扩容会销毁旧存储，所以先复制保留它。
+        string value(s);
+        reallocate();
+        std::allocator_traits<decltype(alloc)>::construct(
+            alloc, first_free, std::move(value));
+    }
+    else
+    {
+        std::allocator_traits<decltype(alloc)>::construct(alloc, first_free, s);
+    }
+    ++first_free;
 }
 
 std::pair<string*, string*> 
 StrVec::alloc_n_copy(const string* beg, const string* end)
 {
+    if (beg == end)
+        return {nullptr, nullptr};
+
     auto data = alloc.allocate(end - beg);
-    return { data, uninitialized_copy(beg, end, data) };
+    try
+    {
+        return {data, std::uninitialized_copy(beg, end, data)};
+    }
+    catch (...)
+    {
+        alloc.deallocate(data, end - beg);
+        throw;
+    }
 }
 
 void StrVec::free()
@@ -83,9 +140,11 @@ void StrVec::free()
     if (elements)
     {
         for (auto p = first_free; p != elements; )
-            alloc.destroy(--p);
+            std::allocator_traits<decltype(alloc)>::destroy(alloc, --p);
         alloc.deallocate(elements, cap - elements);
     }
+
+    elements = first_free = cap = nullptr;
 
     // if (elements)
     // {
@@ -97,14 +156,28 @@ void StrVec::free()
 
 void StrVec::reallocate()
 {
-    auto newcapacity = size() ? 2 * size() : 1;
+    const auto old_size = size();
+    auto newcapacity = old_size ? 2 * old_size : 1;
     auto newdata = alloc.allocate(newcapacity);
 
     auto desk = newdata;
     auto elem = elements;
-    for (size_t i = 0; i != size(); ++i)
-        // std::move 本质上相当于把它转换成右值引用，类型是 string&&
-        alloc.construct(desk++, std::move(*elem++));
+    try
+    {
+        for (size_t i = 0; i != old_size; ++i, ++elem, ++desk)
+        {
+            std::allocator_traits<decltype(alloc)>::construct(
+                alloc, desk, std::move_if_noexcept(*elem));
+        }
+    }
+    catch (...)
+    {
+        while (desk != newdata)
+            std::allocator_traits<decltype(alloc)>::destroy(alloc, --desk);
+        alloc.deallocate(newdata, newcapacity);
+        throw;
+    }
+
     free();
     elements = newdata;
     first_free = desk;
@@ -127,7 +200,7 @@ void print(const StrVec& vec, const string& name)
     std::cout << "]\n";
 }
 
-int main()
+void test_1()
 {
     // 测试 initializer_list 构造函数
     StrVec original{"C++", "move"};
@@ -155,5 +228,16 @@ int main()
     print(copied, "copied after reallocation");
 
     // 函数结束时，三个 StrVec 的析构函数会自动调用 free()
+}
+
+int main()
+{
+    StrVec original{"Hello", "World"};
+    original.push_back("Linux");
+    std::cout << "input strings (type ':q' to quit): " << '\n';
+    std::cin >> original;
+    std::cout << original << '\n';
+    original = original + StrVec{"C++", "move"};
+    std::cout << original << '\n';
     return 0;
 }
