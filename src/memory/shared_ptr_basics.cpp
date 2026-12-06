@@ -6,7 +6,7 @@
 #include <vector>
 
 using std::cout;
-using std::endl;
+using std::string;
 
 class StrBlobPtr;
 
@@ -15,22 +15,21 @@ class StrBlob
 public:
     friend class StrBlobPtr;
 
-    using size_type = std::vector<std::string>::size_type;
+    using size_type = std::vector<string>::size_type;
 
-    //  StrBlob () = default;
     //  让 data 指向空的 vector
-    StrBlob () : data(std::make_shared<std::vector<std::string>>()) {}
+    StrBlob () : data(std::make_shared<std::vector<string>>()) {}
     
     //  **initializer_list 专门用来接收 {} 传来的数据，作为轻量级的中转站
-    StrBlob(std::initializer_list<std::string> il)
-        : data(std::make_shared<std::vector<std::string>>(il))
+    StrBlob(std::initializer_list<string> il)
+        : data(std::make_shared<std::vector<string>>(il))
     {
     }
 
     size_type size () const { return data->size(); }
     bool empty () const { return data->empty(); }
 
-    void push_back (const std::string& t) { data->push_back(t); }
+    void push_back (const string& t) { data->push_back(t); }
     void pop_back () 
     {
         check (0, "pop_back on empty StrBlob");
@@ -38,19 +37,19 @@ public:
     }
     
     //  front()、back()：访问首元素、末元素
-    std::string& front () { check (0, "front on empty StrBlob"); return data->front(); }
-    const std::string& front () const { check (0, "front on empty StrBlob"); return data->front(); }
-    std::string& back () { check (0, "back on empty StrBlob"); return data->back(); }
-    const std::string& back () const { check (0, "back on empty StrBlob"); return data->back(); }
+    string& front () { check (0, "front on empty StrBlob"); return data->front(); }
+    const string& front () const { check (0, "front on empty StrBlob"); return data->front(); }
+    string& back () { check (0, "back on empty StrBlob"); return data->back(); }
+    const string& back () const { check (0, "back on empty StrBlob"); return data->back(); }
 
     StrBlobPtr begin();
     StrBlobPtr end();
 
 private:
-    std::shared_ptr<std::vector<std::string>> data;
+    std::shared_ptr<std::vector<string>> data;
 
     //  如果 data[i] 不合法，抛出一个异常
-    void check (size_type i, const std::string &msg) const
+    void check (size_type i, const string &msg) const
     {
         if (i >= data->size()) 
             throw std::out_of_range(msg);
@@ -66,9 +65,13 @@ public:
     StrBlobPtr (StrBlob& a, std::size_t sz = 0)
         : wptr (a.data), curr (sz) {}
 
+    StrBlobPtr& operator++();
+    StrBlobPtr& operator--();
+    StrBlobPtr operator++(int);
+    StrBlobPtr operator--(int);
     bool operator!= (const StrBlobPtr& rhs) const { return curr != rhs.curr; }
     //  deref()：读取当前迭代位置的字符串
-    std::string& deref () const
+    string& deref () const
     {
         return (*check (curr, "dereference past end"))[curr];
     }
@@ -80,8 +83,8 @@ public:
         return *this;
     }
 private:
-    std::shared_ptr<std::vector<std::string>> 
-    check (std::size_t i, const std::string& msg) const
+    std::shared_ptr<std::vector<string>> 
+    check (std::size_t i, const string& msg) const
     {
         auto ret = wptr.lock ();
         if (!ret)
@@ -90,9 +93,37 @@ private:
             throw std::out_of_range(msg);
         return ret;
     }
-    std::weak_ptr<std::vector<std::string>> wptr;
-    std::size_t curr;   //  再数组中的当前位置
+    std::weak_ptr<std::vector<string>> wptr;
+    std::size_t curr;   //  在数组中的当前位置
 };
+
+StrBlobPtr& StrBlobPtr::operator++()
+{
+    check (curr, "increment past end of StrBlobPtr");
+    ++curr;
+    return *this;
+}
+
+StrBlobPtr& StrBlobPtr::operator--()
+{
+    --curr;
+    check (curr, "decrement past begin of StrBlobPtr");
+    return *this;
+}
+
+StrBlobPtr StrBlobPtr::operator++(int)
+{
+    StrBlobPtr ret = *this;
+    ++*this;
+    return ret;
+}
+
+StrBlobPtr StrBlobPtr::operator--(int)
+{
+    StrBlobPtr ret = *this;
+    --*this;
+    return ret;
+}
 
 StrBlobPtr StrBlob::begin()
 {
@@ -118,11 +149,24 @@ void test_StrBlob()
     words.push_back("StrBlob");
     cout << "after push_back, back: " << words.back() << '\n';
 
-    cout << "elements: ";
     auto iter = words.begin();
-    const auto last = words.end();
+    cout << "begin: " << iter.deref() << '\n';
 
-    for (; iter != last; iter.incr())
+    cout << "after prefix ++: " << (++iter).deref() << '\n';
+
+    auto old_iter = iter++;
+    cout << "postfix ++ returned: " << old_iter.deref()
+         << ", current: " << iter.deref() << '\n';
+
+    cout << "after prefix --: " << (--iter).deref() << '\n';
+
+    old_iter = iter--;
+    cout << "postfix -- returned: " << old_iter.deref()
+         << ", current: " << iter.deref() << '\n';
+
+    cout << "all elements: ";
+    const auto last = words.end();
+    for (iter = words.begin(); iter != last; ++iter)
         cout << iter.deref() << ' ';
     cout << '\n';
 
@@ -144,6 +188,8 @@ void test_StrBlob()
     copy.front() = "modified";
     cout << "shared data, original front: " << words.front() << '\n';
 }
+
+//  ==========================================================
 
 std::vector<int>* create_vector () { return new std::vector<int>(); }
 std::shared_ptr<std::vector<int>> create_vector2 ()
@@ -174,7 +220,7 @@ void print_vector (std::vector<int>* ptr)
     {
         cout << val << " ";
     }
-    cout << endl;
+    cout << '\n';
 }
 void print_vector2 (const std::shared_ptr<std::vector<int>>& ptr)
 {
@@ -182,7 +228,7 @@ void print_vector2 (const std::shared_ptr<std::vector<int>>& ptr)
     {
         cout << val << " ";
     }
-    cout << endl;
+    cout << '\n';
 }
 
 void run_above ()
