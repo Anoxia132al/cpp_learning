@@ -15,7 +15,9 @@ public:
     StrVec(const StrVec&);
     StrVec(std::initializer_list<string>);
     StrVec& operator= (const StrVec&);
-    StrVec operator+ (const StrVec&) const;
+    StrVec& operator+=(const StrVec& rhs);
+    string& operator[](const size_t index) { return elements[index]; }
+    const string& operator[](const size_t index) const { return elements[index]; }
     ~StrVec();
 
     void push_back(const string&);
@@ -65,6 +67,7 @@ StrVec& StrVec::operator= (const StrVec& rhs)
     first_free = cap = data.second;
     return *this;
 }
+
 std::ostream& operator<<(std::ostream& os, const StrVec& v)
 {
     os << '[';
@@ -91,13 +94,28 @@ std::istream& operator>>(std::istream& is, StrVec& v)
     return is;
 }
 
-StrVec StrVec::operator+(const StrVec& to_add) const
+StrVec& StrVec::operator+=(const StrVec& rhs)
 {
-    //  result(*this)
-    StrVec result(*this);
-    for (const auto& s : to_add)
-        result.push_back(s);
-    return result;
+    if (this == &rhs)
+    {
+        // 自身追加自身时先复制，避免 push_back 扩容使 rhs 的迭代器失效。
+        StrVec copy(rhs);
+        for (const auto& value : copy)
+            push_back(value);
+    }
+    else
+    {
+        for (const auto& value : rhs)
+            push_back(value);
+    }
+
+    return *this;
+}
+
+StrVec operator+(StrVec lhs, const StrVec& rhs)
+{
+    lhs += rhs;
+    return lhs;
 }
 
 void StrVec::push_back(const string& s)
@@ -234,10 +252,15 @@ int main()
 {
     StrVec original{"Hello", "World"};
     original.push_back("Linux");
+
     std::cout << "input strings (type ':q' to quit): " << '\n';
     std::cin >> original;
     std::cout << original << '\n';
+
     original = original + StrVec{"C++", "move"};
     std::cout << original << '\n';
+
+    for (size_t i = 0; i < original.size(); ++i)
+        std::cout << "original[" << i << "] = " << original[i] << '\n';
     return 0;
 }
