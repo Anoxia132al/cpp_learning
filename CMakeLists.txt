@@ -100,6 +100,7 @@ add_stl_project(FT
 
 # memory: 新增练习时, 新建 src/memory/<name>.cpp 后在这里加一行
 add_memory_exercise(shared_ptr_basics)
+add_memory_exercise(class_StrBlob)
 
 # copy_control: 新增练习时, 新建 src/copy_control/<name>.cpp 后在这里加一行
 add_copy_control_exercise(has_ptr)
