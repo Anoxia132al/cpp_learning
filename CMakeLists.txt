@@ -106,3 +106,14 @@ add_memory_exercise(class_StrBlob)
 add_copy_control_exercise(has_ptr)
 add_copy_control_exercise(Folder_Message)
 add_copy_control_exercise(class_StrVec)
+
+# OOP 章节 (C++ Primer 第 15 章): 独立项目目录, 可包含多个源文件和头文件
+add_lesson_target(oop
+    src/OOP/Main.cpp
+    src/OOP/Quote.cpp
+    src/OOP/Quote.h
+    src/OOP/Shape.h
+)
+target_include_directories(oop PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/OOP
+)
