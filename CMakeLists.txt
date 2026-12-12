@@ -113,6 +113,7 @@ add_lesson_target(oop
     src/OOP/Quote.cpp
     src/OOP/Quote.h
     src/OOP/Shape.h
+    src/OOP/Basket.h
 )
 target_include_directories(oop PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/OOP

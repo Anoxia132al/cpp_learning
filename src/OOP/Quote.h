@@ -1,17 +1,32 @@
 #pragma once
 
+#include <memory>
 #include <cstddef>
 #include <string>
+#include <utility>
 
 class Quote
 {
 public:
     Quote () = default;
+    //  用户声明析构函数会阻止编译器隐式生成移动构造函数
+    //  std::make_shared<Quote>(std::move(*this)) 实际可能退回调用拷贝构造
+    //  可显式声明四个特殊成员函数
+    Quote(const Quote&) = default;
+    Quote(Quote&&) noexcept = default;
+    Quote& operator=(const Quote&) = default;
+    Quote& operator=(Quote&&) noexcept = default;
+
     Quote (const std::string& book, double sales_price)
         : bookNo(book), price(sales_price) {}
     virtual ~Quote () = default;
 
-    std::string isbn () const { return bookNo; }
+    virtual std::shared_ptr<Quote> clone () const & 
+        { return std::make_shared<Quote>(*this); }
+    virtual std::shared_ptr<Quote> clone () && 
+        { return std::make_shared<Quote>(std::move(*this)); }
+
+    const std::string& isbn () const { return bookNo; }
     virtual double net_price (std::size_t n) const { return n * price; }
 
 private:
@@ -45,6 +60,11 @@ public:
     Bulk_quote (const std::string& book, double p,
                 std::size_t qty, double disc)
         : Disc_quote(book, p, qty, disc) {}
+
+    std::shared_ptr<Quote> clone () const & override
+        { return std::make_shared<Bulk_quote>(*this); }
+    std::shared_ptr<Quote> clone () && override
+        { return std::make_shared<Bulk_quote>(std::move(*this)); }
 
     double net_price (std::size_t) const override;
 };
